@@ -126,8 +126,11 @@ export async function checkEmbedding(browser: Browser, url: string, options: Aud
       try {
         nestedSession = await openSession(browser, `${nested.url}games/some-game/`, 'desktop');
         const moved = await firstFrame(nestedSession, 8000);
-        const failed = nestedSession.network.filter((entry) => entry.status >= 400 || entry.failed).map((entry) => new URL(entry.url).pathname);
-        subfolder = { ok: moved.ms !== null && failed.filter((f) => !/favicon/.test(f)).length === 0, failed };
+        // Only the game's own files count: a font from another host fails or loads the same from any folder.
+        const failed = nestedSession.network
+          .filter((entry) => (entry.status >= 400 || entry.failed) && new URL(entry.url).host === new URL(nested.url).host && !/favicon/.test(entry.url))
+          .map((entry) => new URL(entry.url).pathname);
+        subfolder = { ok: moved.ms !== null && failed.length === 0, failed };
       } finally {
         await nestedSession?.close();
         await nested.close();
@@ -136,7 +139,7 @@ export async function checkEmbedding(browser: Browser, url: string, options: Aud
     add({
       id: 'embedding.relative-paths', category: 'embedding', title: 'Works from a subfolder', weight: subfolder && !subfolder.ok ? 3 : 2,
       status: subfolder && !subfolder.ok ? 'fail' : rooted.length > 0 ? 'warn' : subfolder ? 'pass' : 'pass',
-      summary: subfolder && !subfolder.ok ? `Served from /games/some-game/ the game broke: ${subfolder.failed.slice(0, 3).join(', ') || 'no frame was drawn'} could not be loaded.`
+      summary: subfolder && !subfolder.ok ? (subfolder.failed.length ? `Served from /games/some-game/ the game broke: ${subfolder.failed.slice(0, 3).join(', ')} could not be loaded.` : 'Served from /games/some-game/ the game drew nothing.')
         : rooted.length > 0 ? `${rooted.length} URL${rooted.length === 1 ? '' : 's'} in the page start at the site root: ${rooted.slice(0, 3).join(', ')}.`
         : subfolder ? 'Served from /games/some-game/ the game loaded every file and drew its first frame.'
         : 'The page references no root-absolute URLs. (Audit a local build folder to have it actually served from a subfolder.)',

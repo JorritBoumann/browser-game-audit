@@ -55,17 +55,25 @@ export async function checkLifecycle(ctx: ProbeContext): Promise<void> {
 
   await setHidden(false);
   await page.mouse.click(surface.box.x + surface.box.width / 2, surface.box.y + surface.box.height / 2);
-  await page.keyboard.press('Enter');
-  await sleep(page, 500);
-  const e = await session.shoot(surface);
-  await sleep(page, 450);
-  const f = await session.shoot(surface);
-  const movingAfter = difference(e.image, f.image);
+  // Try the usual ways back from a pause screen, one at a time, until the game moves again.
+  let movingAfter = 0;
+  const tried: string[] = ['click'];
+  for (const key of ['Enter', 'Space', 'Escape', 'KeyP']) {
+    await sleep(page, 400);
+    const e = await session.shoot(surface);
+    await sleep(page, 450);
+    const f = await session.shoot(surface);
+    movingAfter = difference(e.image, f.image);
+    if (movingAfter > 0.002) break;
+    await page.keyboard.press(key);
+    tried.push(key);
+  }
 
   const probes = await session.probes();
   const listens = probes.some((probe) => (probe.listeners.visibilitychange ?? 0) + (probe.listeners.blur ?? 0) + (probe.listeners.pagehide ?? 0) > 0);
   const wasMoving = movingBefore > 0.002;
-  const stopped = movingHidden < 0.001;
+  // Stopped means clearly less movement than before: a blinking prompt on a pause screen is not the game running.
+  const stopped = movingHidden < Math.max(0.004, movingBefore * 0.25);
 
   ctx.add({
     id: 'lifecycle.pauses-when-hidden', category: 'lifecycle', title: 'Pauses when the tab is hidden', weight: 2,
@@ -95,9 +103,9 @@ export async function checkLifecycle(ctx: ProbeContext): Promise<void> {
     id: 'lifecycle.resumes', category: 'lifecycle', title: 'Resumes after returning', weight: 1,
     status: !wasMoving ? 'info' : movingAfter > 0.002 ? 'pass' : 'warn',
     summary: !wasMoving ? 'Not observable: the game was not animating before the test.'
-      : movingAfter > 0.002 ? 'After returning and a click or Enter, the game was moving again.'
-      : 'After returning to the page and a click and Enter, the game was still not moving.',
+      : movingAfter > 0.002 ? `After returning, the game was moving again (after ${tried.join(', ')}).`
+      : `After returning to the page and trying ${tried.join(', ')}, the game was still not moving.`,
     advice: wasMoving && movingAfter <= 0.002 ? 'Make the way back from the pause screen obvious and reachable with a click, a tap or Enter.' : undefined,
-    evidence: { movingAfter },
+    evidence: { movingAfter, tried },
   });
 }

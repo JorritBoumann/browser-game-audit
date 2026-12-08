@@ -87,13 +87,19 @@ export async function measureLoading(ctx: ProbeContext): Promise<void> {
   const broken = session.network.filter((entry) => entry.failed || entry.status >= 400);
   // A missing favicon is noise, not a broken game.
   // A request the page itself cancelled (aborted before any response) is not a missing file either.
-  const serious = broken.filter((entry) => !/favicon/i.test(entry.url) && !(entry.status === 0 && /ERR_ABORTED/.test(entry.failed ?? '')));
+  // A request to another host can fail because of the network the audit runs on. Report it, do not fail on it.
+  const ownHost = new URL(session.url).hostname;
+  const foreign = (entry: NetworkEntry): boolean => { try { return new URL(entry.url).hostname !== ownHost; } catch { return true; } };
+  const serious = broken.filter((entry) => !/favicon/i.test(entry.url) && !foreign(entry) && !(entry.status === 0 && /ERR_ABORTED/.test(entry.failed ?? '')));
+  const foreignFailed = broken.filter(foreign);
   ctx.add({
     id: 'loading.failed-requests', category: 'loading', title: 'No failed requests', weight: 2,
     status: serious.length > 0 ? 'fail' : broken.length > 0 ? 'warn' : 'pass',
     summary: broken.length === 0 ? 'Every request succeeded.'
       : `${broken.length} request${broken.length === 1 ? '' : 's'} failed: ${broken.slice(0, 4).map((e) => `${name(e.url)} (${e.failed ?? e.status})`).join(', ')}.`,
-    advice: broken.length === 0 ? undefined : 'Fix or remove the missing files. A failed asset often shows up later as a missing texture or a silent game.',
+    advice: broken.length === 0 ? undefined
+      : serious.length === 0 && foreignFailed.length > 0 ? 'The failed requests went to other hosts. That can be the network this audit ran on, but it is also what a player behind a filter gets: the game should work without them. Bundle fonts and libraries with the game.'
+      : 'Fix or remove the missing files. A failed asset often shows up later as a missing texture or a silent game.',
     evidence: { failed: broken.map((entry) => ({ url: entry.url, status: entry.status, error: entry.failed })) },
   });
 }

@@ -53,10 +53,11 @@ export async function audit(input: Partial<AuditOptions> & { target: string }, s
   }
   if (options.outDir) await mkdir(options.outDir, { recursive: true });
 
-  const browser = shared ?? await launch(options.channel, options.headless);
+  const browser = shared ?? await launch(options.channel, options.headless, options.forceWebGPU);
   let environment = { browser: `${browser.browserType().name()} ${browser.version()}`, renderer: 'unknown', softwareRendering: false, platform: process.platform };
 
   let measured: Measured | null = null;
+  let drewOnDesktop: boolean | null = null;
 
   const context = (session: Session): ProbeContext => ({
     options, session, local, softwareRendering: environment.softwareRendering, checks, screenshots, facts: {},
@@ -80,6 +81,7 @@ export async function audit(input: Partial<AuditOptions> & { target: string }, s
       try {
         const ctx = context(session);
         await waitForFirstFrame(ctx);
+        drewOnDesktop = ctx.facts.firstFrameMs !== null && ctx.facts.firstFrameMs !== undefined;
         log('desktop: starting the game');
         await enterGameplay(ctx);
         await inspectRendering(ctx);
@@ -114,9 +116,17 @@ export async function audit(input: Partial<AuditOptions> & { target: string }, s
       }
     }
     if (options.embed !== false) {
-      log('embedding: iframe, blocked storage, subfolder');
       const ctx = context(null as unknown as Session);
-      await checkEmbedding(browser, url, options, local, ctx.add, ctx.keep);
+      if (drewOnDesktop === false) {
+        // One cause, one failure: a game that draws nothing by itself would fail every embedding check for the same reason.
+        ctx.add({
+          id: 'embedding.loads-in-iframe', category: 'embedding', title: 'Runs inside an iframe on another site', status: 'skip', weight: 3,
+          summary: 'Not tested: the game drew nothing when opened directly, so embedding it would only repeat that failure.',
+        });
+      } else {
+        log('embedding: iframe, blocked storage, subfolder');
+        await checkEmbedding(browser, url, options, local, ctx.add, ctx.keep);
+      }
     }
   } finally {
     if (!shared) await browser.close();
