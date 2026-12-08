@@ -37,6 +37,7 @@ Options
   --trust-frame-rate    Score frame rate even when the browser draws on the CPU.
   --channel <name>      Browser to use: chromium (default), chrome, msedge.
   --headed              Show the browser window.
+  --force-webgpu        Start the browser with WebGPU forced on (needs a real GPU).
   --config <file>       Settings file. Default: game-audit.config.json in this folder, if present.
   --quiet               No progress lines.
   --version, --help
@@ -51,7 +52,7 @@ async function main(): Promise<number> {
       out: { type: 'string' }, 'no-files': { type: 'boolean' }, json: { type: 'boolean' }, verbose: { type: 'boolean' },
       'min-score': { type: 'string' }, profiles: { type: 'string' }, start: { type: 'string' }, keys: { type: 'string' },
       seconds: { type: 'string' }, skip: { type: 'string' }, 'no-embed': { type: 'boolean' }, 'trust-frame-rate': { type: 'boolean' },
-      channel: { type: 'string' }, headed: { type: 'boolean' }, config: { type: 'string' }, quiet: { type: 'boolean' },
+      channel: { type: 'string' }, headed: { type: 'boolean' }, 'force-webgpu': { type: 'boolean' }, config: { type: 'string' }, quiet: { type: 'boolean' },
       version: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     },
   });
@@ -82,6 +83,7 @@ async function main(): Promise<number> {
     skip: list(values.skip) ?? file.skip ?? [],
     embed: values['no-embed'] ? false : file.embed,
     trustFrameRate: values['trust-frame-rate'] ?? file.trustFrameRate,
+    forceWebGPU: values['force-webgpu'],
     outDir,
     log: quiet ? undefined : (line) => process.stderr.write(`  ${line}\n`),
   });

@@ -61,12 +61,14 @@ const PROFILES: Record<ProfileName, Parameters<Browser['newContext']>[0]> = {
   phone: { ...devices['iPhone 13 landscape'] },
 };
 
-export async function launch(channel: string, headless: boolean): Promise<Browser> {
+export async function launch(channel: string, headless: boolean, forceWebGPU = false): Promise<Browser> {
   return chromium.launch({
     channel: channel === 'chromium' ? 'chromium' : channel,
     headless,
-    // Let a headless browser use WebGPU where the machine can; harmless where it cannot.
-    args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist'],
+    // By default the browser decides whether WebGPU is available, as it would for a player. Forcing it on is
+    // for machines with a real GPU where headless mode hides it. On a CPU-only machine a forced WebGPU device
+    // is unstable and most engines draw nothing with it.
+    args: forceWebGPU ? ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist'] : [],
   });
 }
 
