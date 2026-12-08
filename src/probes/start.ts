@@ -1,34 +1,44 @@
+import type { Session, Surface } from '../browser.ts';
 import { colours, difference, variety } from '../pixels.ts';
 import type { StartStep } from '../types.ts';
 import { ms, sleep, type ProbeContext } from './context.ts';
 
 const DEFAULT_START: StartStep[] = [{ click: [0.5, 0.5] }, { wait: 500 }, { key: 'Enter' }, { wait: 300 }, { key: 'Space' }, { wait: 300 }];
 
+export type FirstFrame = { ms: number | null; variety: number; colours: number; png: Buffer | null; surface: Surface | null };
+
 /**
- * Waits until the game has drawn something. Polls a screenshot of the game
- * surface until it is no longer one flat colour, for at most 20 seconds.
+ * Polls a screenshot of the game surface until it is no longer one flat colour.
+ * Returns the time of the first frame with content, or null after the timeout.
  */
-export async function waitForFirstFrame(ctx: ProbeContext): Promise<void> {
-  const { session } = ctx;
-  const deadline = session.now() + 20_000;
-  let firstFrameMs: number | null = null;
-  let lastVariety = 0;
-  let lastColours = 0;
-  let png: Buffer | null = null;
+export async function firstFrame(session: Session, timeoutMs = 20_000): Promise<FirstFrame> {
+  const deadline = session.now() + timeoutMs;
+  const result: FirstFrame = { ms: null, variety: 0, colours: 0, png: null, surface: null };
   while (session.now() < deadline) {
     const surface = await session.surface();
     const shot = await session.shoot(surface);
-    lastVariety = variety(shot.image);
-    lastColours = colours(shot.image);
-    png = shot.png;
-    ctx.facts.surface = surface;
+    result.variety = variety(shot.image);
+    result.colours = colours(shot.image);
+    result.png = shot.png;
+    result.surface = surface;
     // More than a flat fill: a few colours and a visible share of non-background pixels.
-    if (lastColours >= 3 && lastVariety > 0.004) { firstFrameMs = session.now(); break; }
+    if (result.colours >= 3 && result.variety > 0.004) { result.ms = session.now(); break; }
     await sleep(session.page, 250);
   }
+  return result;
+}
+
+/** Waits for the first frame of the main session and reports on it. */
+export async function waitForFirstFrame(ctx: ProbeContext): Promise<void> {
+  const { session } = ctx;
+  const first = await firstFrame(session);
+  const firstFrameMs = first.ms;
+  const lastVariety = first.variety;
+  const lastColours = first.colours;
+  if (first.surface) ctx.facts.surface = first.surface;
   ctx.facts.firstFrameMs = firstFrameMs;
   session.mark('firstFrame');
-  if (png) await ctx.keep(`${session.profile}-loaded`, `After loading (${session.profile})`, png);
+  if (first.png) await ctx.keep(`${session.profile}-loaded`, `After loading (${session.profile})`, first.png);
 
   const surface = ctx.facts.surface;
   if (session.profile !== 'desktop') return;
