@@ -1,0 +1,30 @@
+{
+  "name": "browser-game-audit",
+  "version": "0.1.0",
+  "description": "Lighthouse for browser games: point it at a game and get a scored report on loading, rendering, frame rate, phone support, embedding and portal limits.",
+  "main": "dist/index.js",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 'test/**/*.test.ts'",
+    "build": "tsc",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "check": "npm run typecheck && npm test"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "playwright": "^1.65.2",
+    "pngjs": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/pngjs": "^6.0.5",
+    "typescript": "^7.0.2"
+  },
+  "type": "module",
+  "bin": {
+    "game-audit": "dist/cli.js"
+  },
+  "types": "dist/index.d.ts",
+  "engines": {
+    "node": ">=22.18"
+  }
+}
