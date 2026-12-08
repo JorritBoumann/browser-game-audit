@@ -38,9 +38,12 @@ test('score: information does not count, and a critical failure caps the total',
 });
 
 test('score: a category whose main measurement was not scored is left out', () => {
-  const result = score([check('performance.frame-rate', 'info', 3), check('performance.memory', 'pass'), check('loading.a', 'warn')]);
+  const result = score([{ ...check('performance.frame-rate', 'info', 3), main: true }, check('performance.memory', 'pass'), check('loading.a', 'warn'),
+    check('mobile.frame-rate', 'info', 3), check('mobile.touch', 'pass')]);
   assert.equal(result.categories.find((c) => c.id === 'performance')!.score, null);
-  assert.equal(result.score, 50);
+  assert.equal(result.categories.find((c) => c.id === 'mobile')!.score, 100, 'other categories keep their score');
+  // (20 * 50 + 15 * 100) / 35
+  assert.equal(result.score, 71);
 });
 
 test('portal limits compare the measured sizes with each portal', () => {

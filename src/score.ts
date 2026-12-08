@@ -29,7 +29,7 @@ const VALUE = { pass: 1, warn: 0.5, fail: 0 } as const;
 export function score(checks: Check[]): { score: number; grade: 'A' | 'B' | 'C' | 'D' | 'F'; categories: CategoryScore[] } {
   const categories: CategoryScore[] = CATEGORIES.map(({ id, title, weight }) => {
     const mine = checks.filter((check) => check.category === id);
-    const main = mine.find((check) => (check.weight ?? 1) >= 3 && (check.status === 'info' || check.status === 'skip'));
+    const main = mine.find((check) => check.main === true && (check.status === 'info' || check.status === 'skip'));
     const scored = main ? [] : mine.filter((check) => check.status in VALUE);
     const total = scored.reduce((sum, check) => sum + (check.weight ?? 1), 0);
     const earned = scored.reduce((sum, check) => sum + (check.weight ?? 1) * VALUE[check.status as keyof typeof VALUE], 0);

@@ -64,13 +64,18 @@ export async function waitForFirstFrame(ctx: ProbeContext): Promise<void> {
     evidence: { firstFrameMs, variety: Number(lastVariety.toFixed(4)), colours: lastColours },
   });
 
+  // A 3D game on a CPU renderer spends seconds compiling shaders that take milliseconds on a GPU.
+  // A slow first frame there says nothing about a player's device, so it is reported and not scored.
+  const probes = await session.probes();
+  const gpuGame = probes.some((probe) => probe.gpuAdapterRequested || probe.contexts.some((c) => c.ok && /webgl|webgpu/.test(c.type)));
+  const unreliable = ctx.softwareRendering && gpuGame && firstFrameMs !== null && firstFrameMs > 3000 && ctx.options.trustFrameRate !== true;
   ctx.add({
     id: 'loading.first-frame', category: 'loading', title: 'Time to first frame', weight: 2,
-    status: firstFrameMs === null ? 'fail' : firstFrameMs <= 3000 ? 'pass' : firstFrameMs <= 8000 ? 'warn' : 'fail',
+    status: firstFrameMs === null ? 'fail' : unreliable ? 'info' : firstFrameMs <= 3000 ? 'pass' : firstFrameMs <= 8000 ? 'warn' : 'fail',
     summary: firstFrameMs === null
       ? 'No frame appeared within 20 seconds.'
-      : `First content on screen after ${ms(firstFrameMs)}${ctx.local ? ' (served from this machine, so a real connection will be slower)' : ''}.`,
-    advice: firstFrameMs !== null && firstFrameMs <= 3000 ? undefined
+      : `First content on screen after ${ms(firstFrameMs)}${ctx.local ? ' (served from this machine, so a real connection will be slower)' : ''}.${unreliable ? ' Not scored: this browser draws on the CPU, where a 3D game starts many times slower than on a GPU.' : ''}`,
+    advice: unreliable || (firstFrameMs !== null && firstFrameMs <= 3000) ? undefined
       : 'Show something within three seconds: draw a first frame or a progress bar before the heavy assets arrive, and load everything the first ten seconds of play do not need afterwards.',
     evidence: { firstFrameMs },
   });

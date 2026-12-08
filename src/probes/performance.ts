@@ -71,12 +71,12 @@ export async function measureFrameRate(ctx: ProbeContext): Promise<void> {
 
   if (sorted.length < 10) {
     ctx.add({
-      id: `${prefix}.frame-rate`, category, title: `Frame rate${where}`, status: 'skip',
+      id: `${prefix}.frame-rate`, category, title: `Frame rate${where}`, status: 'skip', weight: 3, main: session.profile === 'desktop',
       summary: `Only ${sorted.length} animation frames arrived in ${ctx.options.sampleSeconds} s, too few to measure.`,
     });
   } else {
     ctx.add({
-      id: `${prefix}.frame-rate`, category, title: `Frame rate${where}`, weight: 3,
+      id: `${prefix}.frame-rate`, category, title: `Frame rate${where}`, weight: 3, main: session.profile === 'desktop',
       status: !scored ? 'info' : p95 <= 20 ? 'pass' : p95 <= 34 ? 'warn' : 'fail',
       summary: `${(1000 / mean).toFixed(0)} frames per second on average over ${ctx.options.sampleSeconds} s of play. 95% of frames took ${ms(p95)} or less, ${Math.round(slow * 100)}% took longer than 34 ms (below 30 fps).${note}`,
       advice: scored && p95 > 20 ? 'Profile a few seconds of play in the browser\'s performance panel. Usual causes: too many draw calls (merge or instance), full-resolution post-processing, uncapped pixel ratio, and per-frame allocations that trigger garbage collection.' : undefined,

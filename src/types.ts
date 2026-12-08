@@ -19,6 +19,8 @@ export type Check = {
   evidence?: Record<string, unknown>;
   /** Relative importance inside its category. Default 1. */
   weight?: number;
+  /** The measurement its category exists for. If it could not be scored, the category has no score. */
+  main?: boolean;
 };
 
 export type ProfileName = 'desktop' | 'phone';
@@ -45,6 +47,8 @@ export type AuditOptions = {
   budgets?: Record<string, PortalBudget>;
   /** Score frame-rate checks even when the browser draws on the CPU. Off by default: such numbers do not describe a player's device. */
   trustFrameRate?: boolean;
+  /** Start the browser with WebGPU forced on. Only useful on a machine with a GPU where headless mode hides it. */
+  forceWebGPU?: boolean;
   /** Set to false to leave out the embedding checks (iframe, blocked storage, subfolder). */
   embed?: boolean;
   /** Check ids to leave out. */
