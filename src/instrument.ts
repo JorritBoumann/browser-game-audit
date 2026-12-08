@@ -49,7 +49,12 @@ export function instrument(blockStorage: boolean): void {
     'touchstart', 'touchmove', 'mousedown', 'mousemove', 'wheel', 'resize', 'orientationchange', 'gamepadconnected', 'contextmenu']);
   const originalAdd = EventTarget.prototype.addEventListener;
   EventTarget.prototype.addEventListener = function (this: EventTarget, type: string, ...rest: unknown[]) {
-    if (watched.has(type)) probe.listeners[type] = (probe.listeners[type] ?? 0) + 1;
+    if (watched.has(type)) {
+      // Count only listeners added by the page's own scripts. Automation tooling injects helpers that add
+      // listeners too; those run from evaluated code with no script URL in the call stack.
+      const stack = String(new Error().stack ?? '');
+      if (/(https?|file):\/\//.test(stack) && !stack.includes('__playwright')) probe.listeners[type] = (probe.listeners[type] ?? 0) + 1;
+    }
     return (originalAdd as (this: EventTarget, ...args: unknown[]) => void).call(this, type, ...rest);
   };
 
