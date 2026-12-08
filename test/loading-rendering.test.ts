@@ -11,7 +11,7 @@ import { browser, channel, closeBrowser, fixture } from './helpers.ts';
 after(closeBrowser);
 
 const status = (report: AuditReport, id: string): Status | undefined => report.checks.find((check) => check.id === id)?.status;
-const run = async (target: string) => audit({ target, channel, profiles: ['desktop'], sampleSeconds: 1 }, await browser());
+const run = async (target: string) => audit({ target, channel, profiles: ['desktop'], embed: false, sampleSeconds: 1 }, await browser());
 
 test('a well-built game passes the loading and rendering checks', async () => {
   const report = await run(fixture('good'));

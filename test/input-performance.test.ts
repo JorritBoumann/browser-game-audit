@@ -11,7 +11,7 @@ const check = (report: AuditReport, id: string): Check => {
   assert.ok(found, `check ${id} is in the report`);
   return found;
 };
-const run = async (name: string, extra = {}) => audit({ target: fixture(name), channel, profiles: ['desktop'], sampleSeconds: 2, ...extra }, await browser());
+const run = async (name: string, extra = {}) => audit({ target: fixture(name), channel, profiles: ['desktop'], embed: false, sampleSeconds: 2, ...extra }, await browser());
 
 test('a well-built game handles keys and keeps them from the page', async () => {
   const report = await run('good', { trustFrameRate: true });

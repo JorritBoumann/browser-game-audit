@@ -45,6 +45,8 @@ export type AuditOptions = {
   budgets?: Record<string, PortalBudget>;
   /** Score frame-rate checks even when the browser draws on the CPU. Off by default: such numbers do not describe a player's device. */
   trustFrameRate?: boolean;
+  /** Set to false to leave out the embedding checks (iframe, blocked storage, subfolder). */
+  embed?: boolean;
   /** Check ids to leave out. */
   skip: string[];
   /** Write screenshots here. */

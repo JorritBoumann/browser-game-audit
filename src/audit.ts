@@ -4,10 +4,12 @@ import path from 'node:path';
 import type { Browser } from 'playwright';
 import { detectRenderer, launch, openSession, type Session } from './browser.ts';
 import type { ProbeContext } from './probes/context.ts';
+import { checkEmbedding } from './probes/embedding.ts';
 import { checkHygiene } from './probes/hygiene.ts';
 import { checkInput } from './probes/input.ts';
 import { checkLifecycle } from './probes/lifecycle.ts';
 import { measureLoading } from './probes/loading.ts';
+import { checkMobile } from './probes/mobile.ts';
 import { measureFrameRate } from './probes/performance.ts';
 import { inspectRendering } from './probes/rendering.ts';
 import { enterGameplay, waitForFirstFrame } from './probes/start.ts';
@@ -90,6 +92,27 @@ export async function audit(input: Partial<AuditOptions> & { target: string }, s
       } finally {
         await session.close();
       }
+    }
+    if (options.profiles.includes('phone')) {
+      log('phone: loading');
+      const session = await openSession(browser, url, 'phone');
+      try {
+        const ctx = context(session);
+        await waitForFirstFrame(ctx);
+        await enterGameplay(ctx);
+        await inspectRendering(ctx);
+        log('phone: touch and layout');
+        await checkMobile(ctx);
+        log(`phone: sampling ${options.sampleSeconds} s of play`);
+        await measureFrameRate(ctx);
+      } finally {
+        await session.close();
+      }
+    }
+    if (options.embed !== false) {
+      log('embedding: iframe, blocked storage, subfolder');
+      const ctx = context(null as unknown as Session);
+      await checkEmbedding(browser, url, options, local, ctx.add, ctx.keep);
     }
   } finally {
     if (!shared) await browser.close();

@@ -11,7 +11,7 @@ const check = (report: AuditReport, id: string): Check => {
   assert.ok(found, `check ${id} is in the report`);
   return found;
 };
-const run = async (name: string) => audit({ target: fixture(name), channel, profiles: ['desktop'], sampleSeconds: 1 }, await browser());
+const run = async (name: string) => audit({ target: fixture(name), channel, profiles: ['desktop'], embed: false, sampleSeconds: 1 }, await browser());
 
 test('a well-built game pauses, goes quiet and comes back', async () => {
   const report = await run('good');
