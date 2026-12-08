@@ -7,7 +7,8 @@
     "test": "node --test --test-concurrency=1 'test/**/*.test.ts'",
     "build": "tsc",
     "typecheck": "tsc -p tsconfig.test.json",
-    "check": "npm run typecheck && npm test"
+    "check": "npm run typecheck && npm test",
+    "prepare": "npm run build"
   },
   "license": "MIT",
   "dependencies": {
@@ -26,5 +27,24 @@
   "types": "dist/index.d.ts",
   "engines": {
     "node": ">=22.18"
-  }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JorritBoumann/browser-game-audit.git"
+  },
+  "homepage": "https://github.com/JorritBoumann/browser-game-audit#readme",
+  "keywords": [
+    "game",
+    "html5",
+    "webgl",
+    "webgpu",
+    "audit",
+    "playwright",
+    "performance"
+  ]
 }
