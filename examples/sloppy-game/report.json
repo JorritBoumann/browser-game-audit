@@ -1,0 +1,838 @@
+{
+  "tool": {
+    "name": "browser-game-audit",
+    "version": "0.1.0"
+  },
+  "target": "fixtures/games/sloppy",
+  "url": "http://127.0.0.1/",
+  "startedAt": "2026-12-08T09:23:47.544Z",
+  "durationMs": 58916,
+  "environment": {
+    "browser": "chromium 158.0.8127.107",
+    "renderer": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+    "softwareRendering": true,
+    "platform": "linux"
+  },
+  "score": 49,
+  "grade": "D",
+  "categories": [
+    {
+      "id": "loading",
+      "title": "Loading",
+      "weight": 20,
+      "score": 100,
+      "pass": 9,
+      "warn": 0,
+      "fail": 0
+    },
+    {
+      "id": "rendering",
+      "title": "Rendering",
+      "weight": 15,
+      "score": 85,
+      "pass": 3,
+      "warn": 2,
+      "fail": 0
+    },
+    {
+      "id": "performance",
+      "title": "Frame rate",
+      "weight": 15,
+      "score": null,
+      "pass": 0,
+      "warn": 0,
+      "fail": 0
+    },
+    {
+      "id": "input",
+      "title": "Input",
+      "weight": 10,
+      "score": 67,
+      "pass": 2,
+      "warn": 0,
+      "fail": 1
+    },
+    {
+      "id": "mobile",
+      "title": "Phone",
+      "weight": 15,
+      "score": 43,
+      "pass": 2,
+      "warn": 3,
+      "fail": 3
+    },
+    {
+      "id": "embedding",
+      "title": "Embedding",
+      "weight": 12,
+      "score": 46,
+      "pass": 2,
+      "warn": 1,
+      "fail": 2
+    },
+    {
+      "id": "lifecycle",
+      "title": "Pause and resume",
+      "weight": 6,
+      "score": 20,
+      "pass": 1,
+      "warn": 0,
+      "fail": 2
+    },
+    {
+      "id": "hygiene",
+      "title": "Errors and hygiene",
+      "weight": 7,
+      "score": 86,
+      "pass": 2,
+      "warn": 2,
+      "fail": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "rendering.surface",
+      "category": "rendering",
+      "title": "Game surface found",
+      "weight": 0.5,
+      "status": "pass",
+      "summary": "Found a 1602 by 1202 canvas.",
+      "evidence": {
+        "kind": "canvas",
+        "box": {
+          "x": 20,
+          "y": 79.875,
+          "width": 1602,
+          "height": 1202
+        },
+        "backing": {
+          "width": 400,
+          "height": 300
+        },
+        "canvasCount": 1
+      }
+    },
+    {
+      "id": "rendering.not-blank",
+      "category": "rendering",
+      "title": "Draws a first frame",
+      "weight": 3,
+      "status": "pass",
+      "summary": "The game surface showed content 870 ms after navigation started.",
+      "evidence": {
+        "firstFrameMs": 870,
+        "variety": 0.0499,
+        "colours": 30
+      }
+    },
+    {
+      "id": "loading.first-frame",
+      "category": "loading",
+      "title": "Time to first frame",
+      "weight": 2,
+      "status": "pass",
+      "summary": "First content on screen after 870 ms (served from this machine, so a real connection will be slower).",
+      "evidence": {
+        "firstFrameMs": 870
+      }
+    },
+    {
+      "id": "input.start",
+      "category": "input",
+      "title": "Starts with one click or key",
+      "weight": 2,
+      "status": "pass",
+      "summary": "The screen changed after click, Enter, Space (15.4% of pixels), and the game is animating.",
+      "evidence": {
+        "steps": [
+          "click",
+          "Enter",
+          "Space"
+        ],
+        "changed": 0.1537,
+        "animating": 0.0369
+      }
+    },
+    {
+      "id": "rendering.api",
+      "category": "rendering",
+      "title": "Graphics API",
+      "weight": 1,
+      "status": "pass",
+      "summary": "Renders with Canvas 2D. Contexts requested: 2d.",
+      "evidence": {
+        "api": "Canvas 2D",
+        "requested": [
+          "2d"
+        ],
+        "created": [
+          "2d"
+        ],
+        "webgpuAdapterRequested": false
+      }
+    },
+    {
+      "id": "rendering.resolution",
+      "category": "rendering",
+      "title": "Canvas resolution matches its size",
+      "weight": 1,
+      "status": "warn",
+      "summary": "The canvas draws 400 by 300 pixels into 1602 by 1202 on screen (0.25 drawn pixels per screen pixel, device pixel ratio 1).",
+      "advice": "The canvas is stretched: it draws fewer pixels than it covers, so the game looks blurry. Set canvas.width and height from its on-screen size times the device pixel ratio, and update them on resize.",
+      "evidence": {
+        "backing": {
+          "width": 400,
+          "height": 300
+        },
+        "css": {
+          "width": 1602,
+          "height": 1202
+        },
+        "scale": 0.24968789013732834,
+        "devicePixelRatio": 1
+      }
+    },
+    {
+      "id": "rendering.fills-viewport",
+      "category": "rendering",
+      "title": "Uses the available screen",
+      "weight": 1,
+      "status": "warn",
+      "summary": "The canvas (1602 by 1202) is larger than the 1280 by 720 window, so part of the game is off screen.",
+      "advice": "Scale the canvas to the window while keeping its aspect ratio. Portals show games at many sizes, and a fixed-size canvas is either cut off or tiny.",
+      "evidence": {
+        "coverage": 1,
+        "box": {
+          "x": 20,
+          "y": 79.875,
+          "width": 1602,
+          "height": 1202
+        },
+        "viewport": {
+          "width": 1280,
+          "height": 720
+        }
+      }
+    },
+    {
+      "id": "input.keyboard",
+      "category": "input",
+      "title": "Responds to the keyboard",
+      "weight": 2,
+      "status": "pass",
+      "summary": "Listens for key events. While ArrowRight, ArrowUp, ArrowLeft, ArrowDown were held, 3% of the screen changed, against 3% with no input.",
+      "evidence": {
+        "methods": [
+          "keyboard",
+          "mouse or pointer"
+        ],
+        "idleChange": 0.025595238095238095,
+        "activeChange": 0.028273809523809524,
+        "keys": [
+          "ArrowRight",
+          "ArrowUp",
+          "ArrowLeft",
+          "ArrowDown"
+        ]
+      }
+    },
+    {
+      "id": "input.methods",
+      "category": "input",
+      "title": "Input methods",
+      "status": "info",
+      "summary": "The game listens for: keyboard, mouse or pointer.",
+      "evidence": {
+        "keydown": 1,
+        "pointerdown": 0,
+        "mousedown": 1,
+        "touchstart": 0,
+        "gamepadconnected": 0
+      }
+    },
+    {
+      "id": "input.keys-scroll",
+      "category": "input",
+      "title": "Game keys do not scroll the page",
+      "weight": 2,
+      "status": "fail",
+      "summary": "Pressing the arrow keys and Space scrolled the page by 630 pixels while the game had focus.",
+      "advice": "Call event.preventDefault() in the keydown handler for the keys the game uses (arrows, Space, and Tab if used).",
+      "evidence": {
+        "scrolled": true,
+        "notPrevented": [
+          "Space",
+          "ArrowUp",
+          "ArrowDown"
+        ],
+        "scrollBefore": {
+          "y": 630,
+          "x": 0
+        },
+        "scrollAfter": {
+          "y": 1260,
+          "x": 0
+        }
+      }
+    },
+    {
+      "id": "performance.frame-rate",
+      "category": "performance",
+      "title": "Frame rate",
+      "weight": 3,
+      "main": true,
+      "status": "info",
+      "summary": "15 frames per second on average over 5 s of play. 95% of frames took 83 ms or less, 95% took longer than 34 ms (below 30 fps). Not scored: this browser draws on the CPU (software rendering), so the numbers do not describe a player's device. Run the audit on a machine with a GPU.",
+      "evidence": {
+        "frames": 76,
+        "fps": 14.8,
+        "meanMs": 67.54,
+        "p50Ms": 66.7,
+        "p95Ms": 83.4,
+        "p99Ms": 83.4,
+        "maxMs": 83.4,
+        "slowShare": 0.947,
+        "softwareRendering": true
+      }
+    },
+    {
+      "id": "performance.long-tasks",
+      "category": "performance",
+      "title": "Main thread stays free",
+      "weight": 2,
+      "status": "info",
+      "summary": "71 tasks blocked the main thread for more than 50 ms, 1.4 s of blocking in 5 s (longest 70 ms). Not scored: this browser draws on the CPU (software rendering), so the numbers do not describe a player's device. Run the audit on a machine with a GPU.",
+      "evidence": {
+        "longTasks": 71,
+        "blockingMs": 1420,
+        "longestMs": 70
+      }
+    },
+    {
+      "id": "performance.memory",
+      "category": "performance",
+      "title": "JavaScript memory",
+      "weight": 1,
+      "status": "pass",
+      "summary": "3.04 MB of JavaScript heap in use after 5 s of play. GPU memory for textures and geometry comes on top and is not visible from here.",
+      "evidence": {
+        "jsHeapBytes": 3185796
+      }
+    },
+    {
+      "id": "lifecycle.pauses-when-hidden",
+      "category": "lifecycle",
+      "title": "Pauses when the tab is hidden",
+      "weight": 2,
+      "status": "fail",
+      "summary": "The game kept running when the page was told it is hidden (4.0% of the screen changing) and registers no visibilitychange, blur or pagehide listener.",
+      "advice": "Pause on visibilitychange (document.hidden) and on window blur. Otherwise the clock runs and the player loses while looking at another tab, and timers keep the device busy in the background.",
+      "evidence": {
+        "movingBefore": 0.037003968253968254,
+        "movingHidden": 0.03953373015873016,
+        "listens": false
+      }
+    },
+    {
+      "id": "lifecycle.audio-stops",
+      "category": "lifecycle",
+      "title": "Sound stops when the tab is hidden",
+      "weight": 2,
+      "status": "fail",
+      "summary": "1 audio source kept running after the page was hidden.",
+      "advice": "Call audioContext.suspend() (and pause media elements) when the page is hidden, and resume on return. Portals also require the game to be silent while an ad plays.",
+      "evidence": {
+        "before": {
+          "audioContexts": [
+            "running"
+          ],
+          "playingMedia": 0
+        },
+        "hidden": {
+          "audioContexts": [
+            "running"
+          ],
+          "playingMedia": 0
+        }
+      }
+    },
+    {
+      "id": "lifecycle.resumes",
+      "category": "lifecycle",
+      "title": "Resumes after returning",
+      "weight": 1,
+      "status": "pass",
+      "summary": "After returning, the game was moving again (after click).",
+      "evidence": {
+        "movingAfter": 0.026488095238095238,
+        "tried": [
+          "click"
+        ]
+      }
+    },
+    {
+      "id": "loading.initial-size",
+      "category": "loading",
+      "title": "Download before gameplay",
+      "weight": 3,
+      "status": "pass",
+      "summary": "3 kB in 2 requests before the player can play (2 kB uncompressed).",
+      "evidence": {
+        "initialBytes": 2671,
+        "initialRequests": 2,
+        "largest": [
+          {
+            "file": "game.js",
+            "transfer": 1996,
+            "decoded": 1815,
+            "type": "Script",
+            "beforeGameplay": true
+          },
+          {
+            "file": "127.0.0.1",
+            "transfer": 675,
+            "decoded": 486,
+            "type": "Document",
+            "beforeGameplay": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "loading.total-size",
+      "category": "loading",
+      "title": "Total download",
+      "weight": 1,
+      "status": "pass",
+      "summary": "3 kB in 2 requests by the time the page went quiet, 0 kB of it after gameplay started.",
+      "evidence": {
+        "totalBytes": 2671,
+        "totalRequests": 2
+      }
+    },
+    {
+      "id": "loading.requests",
+      "category": "loading",
+      "title": "Requests before gameplay",
+      "weight": 1,
+      "status": "pass",
+      "summary": "2 requests before gameplay.",
+      "evidence": {
+        "initialRequests": 2
+      }
+    },
+    {
+      "id": "loading.compression",
+      "category": "loading",
+      "title": "Text files are compressed",
+      "status": "info",
+      "summary": "Not judged for a local folder. 0 text files over 20 kB (0 kB) will shrink to roughly a quarter with gzip or Brotli on a real host.",
+      "evidence": {
+        "files": []
+      }
+    },
+    {
+      "id": "loading.failed-requests",
+      "category": "loading",
+      "title": "No failed requests",
+      "weight": 2,
+      "status": "pass",
+      "summary": "Every request succeeded.",
+      "evidence": {
+        "failed": []
+      }
+    },
+    {
+      "id": "hygiene.errors",
+      "category": "hygiene",
+      "title": "No JavaScript errors",
+      "weight": 3,
+      "status": "pass",
+      "summary": "No uncaught errors and nothing logged as an error (0 console warnings).",
+      "evidence": {
+        "uncaught": [],
+        "console": [],
+        "warnings": 0
+      }
+    },
+    {
+      "id": "hygiene.dialogs",
+      "category": "hygiene",
+      "title": "No blocking dialogs",
+      "weight": 1,
+      "status": "warn",
+      "summary": "The game opened 1 browser dialog (alert: Welcome to my game!).",
+      "advice": "alert(), confirm() and prompt() freeze the page, look out of place, and are blocked in many embedded frames. Draw messages inside the game.",
+      "evidence": {
+        "dialogs": [
+          "alert: Welcome to my game!"
+        ]
+      }
+    },
+    {
+      "id": "hygiene.third-party",
+      "category": "hygiene",
+      "title": "Requests to other hosts",
+      "weight": 1,
+      "status": "pass",
+      "summary": "Every request went to the game's own host.",
+      "evidence": {
+        "hosts": {},
+        "trackers": []
+      }
+    },
+    {
+      "id": "hygiene.page-basics",
+      "category": "hygiene",
+      "title": "Page has a title and language",
+      "weight": 0.5,
+      "status": "warn",
+      "summary": "The page is missing a title and a lang attribute.",
+      "advice": "Set <title> and <html lang=\"\u2026\">. The title is what shows in tabs, history and shares.",
+      "evidence": {
+        "title": "",
+        "lang": "",
+        "viewport": ""
+      }
+    },
+    {
+      "id": "mobile.pixel-ratio",
+      "category": "mobile",
+      "title": "Pixel ratio is capped on phones",
+      "weight": 1,
+      "status": "warn",
+      "summary": "On the phone profile (device pixel ratio 3) the canvas draws 0.25 pixels per screen pixel: 400 by 300.",
+      "advice": "The canvas is stretched on phones and looks blurry. Size it from its on-screen size times a capped device pixel ratio.",
+      "evidence": {
+        "backing": {
+          "width": 400,
+          "height": 300
+        },
+        "scale": 0.24968790916322167,
+        "devicePixelRatio": 3
+      }
+    },
+    {
+      "id": "mobile.renders",
+      "category": "mobile",
+      "title": "Draws on a phone",
+      "weight": 3,
+      "status": "pass",
+      "summary": "The game drew its first frame on the phone profile (750 by 342, touch).",
+      "evidence": {
+        "firstFrameMs": 407,
+        "viewport": {
+          "width": 750,
+          "height": 342
+        }
+      }
+    },
+    {
+      "id": "mobile.viewport-meta",
+      "category": "mobile",
+      "title": "Viewport tag",
+      "weight": 2,
+      "status": "fail",
+      "summary": "No viewport tag with width=device-width. A phone lays the page out 1622 pixels wide and shrinks it to fit, so everything is tiny.",
+      "advice": "Add <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"> to the page head.",
+      "evidence": {
+        "viewportMeta": "",
+        "layoutWidth": 1622
+      }
+    },
+    {
+      "id": "mobile.fits-screen",
+      "category": "mobile",
+      "title": "Fits a phone screen",
+      "weight": 2,
+      "status": "fail",
+      "summary": "The canvas is laid out 1602 by 1202 pixels in a page 1622 pixels wide, on a 750 by 342 phone screen: part of the game is off screen.",
+      "advice": "Size the canvas to the window (100vw by 100dvh, or the largest box that keeps the aspect ratio) and give html and body overflow: hidden and no margin.",
+      "evidence": {
+        "layout": {
+          "viewportMeta": "",
+          "innerWidth": 1622,
+          "innerHeight": 740,
+          "scrollWidth": 1622,
+          "scrollHeight": 3325,
+          "bodyTouchAction": "auto"
+        },
+        "box": {
+          "x": 20,
+          "y": 79.875,
+          "width": 1601.9998779296875,
+          "height": 1201.9998779296875
+        },
+        "coverage": 0.8810612268956701
+      }
+    },
+    {
+      "id": "mobile.touch",
+      "category": "mobile",
+      "title": "Playable by touch",
+      "weight": 3,
+      "status": "warn",
+      "summary": "Only mouse listeners are registered. A tap arrives as a click, but dragging and multi-touch will not work.",
+      "advice": "Add pointer events (pointerdown, pointermove, pointerup) for the main controls. They cover mouse, touch and pen with one code path. A keyboard-only game needs on-screen controls on a phone.",
+      "evidence": {
+        "touchstart": 0,
+        "pointerdown": 0,
+        "mousedown": 1,
+        "idleChange": 0.036467156032373424,
+        "activeChange": 0.17499529456051194
+      }
+    },
+    {
+      "id": "mobile.no-page-scroll",
+      "category": "mobile",
+      "title": "Dragging does not scroll the page",
+      "weight": 2,
+      "status": "fail",
+      "summary": "Dragging a finger over the game scrolled the page by 82 pixels.",
+      "advice": "Set touch-action: none on the canvas (or on html and body for a full-screen game) so the browser does not scroll, zoom or navigate back while the player drags.",
+      "evidence": {
+        "scrollBefore": 647,
+        "scrollAfter": 729,
+        "touchAction": "auto"
+      }
+    },
+    {
+      "id": "mobile.tap-starts",
+      "category": "mobile",
+      "title": "A tap starts the game",
+      "weight": 1,
+      "status": "pass",
+      "summary": "The screen changed after a tap on the game."
+    },
+    {
+      "id": "mobile.portrait",
+      "category": "mobile",
+      "title": "Usable with the phone held upright",
+      "weight": 0.5,
+      "status": "warn",
+      "summary": "Held upright (342 by 750) the game is laid out 1602 pixels wide in a page 1368 wide and runs off the screen.",
+      "advice": "Handle resize and orientation change: refit the canvas to the new window size. If the game only works sideways, show a clear rotate hint that fits the upright screen.",
+      "evidence": {
+        "portrait": {
+          "w": 1368,
+          "h": 3000,
+          "sw": 1622
+        },
+        "box": {
+          "x": 20,
+          "y": 79.875,
+          "width": 1602,
+          "height": 1202
+        }
+      }
+    },
+    {
+      "id": "mobile.frame-rate",
+      "category": "mobile",
+      "title": "Frame rate on the phone profile",
+      "weight": 3,
+      "main": false,
+      "status": "info",
+      "summary": "15 frames per second on average over 5 s of play. 95% of frames took 83 ms or less, 90% took longer than 34 ms (below 30 fps). Not scored: this browser draws on the CPU (software rendering), so the numbers do not describe a player's device. Run the audit on a machine with a GPU.",
+      "evidence": {
+        "frames": 84,
+        "fps": 15.3,
+        "meanMs": 65.28,
+        "p50Ms": 66.7,
+        "p95Ms": 83.4,
+        "p99Ms": 83.4,
+        "maxMs": 83.4,
+        "slowShare": 0.905,
+        "softwareRendering": true
+      }
+    },
+    {
+      "id": "embedding.loads-in-iframe",
+      "category": "embedding",
+      "title": "Runs inside an iframe on another site",
+      "weight": 3,
+      "status": "pass",
+      "summary": "Embedded in a 960 by 540 frame on a different origin, the game drew its first frame.",
+      "evidence": {
+        "xFrameOptions": "",
+        "frameAncestors": "",
+        "firstFrameMs": 886,
+        "pageErrors": []
+      }
+    },
+    {
+      "id": "embedding.fits-frame",
+      "category": "embedding",
+      "title": "Fits the frame it is given",
+      "weight": 2,
+      "status": "warn",
+      "summary": "In a 960 by 540 frame the game needs 1622 by 3324 pixels, so it is cut off or scrolls inside the frame.",
+      "advice": "Size the game from its own window (the frame), not from the screen or a fixed size. Portals choose the frame size, and it changes with the visitor's screen.",
+      "evidence": {
+        "frame": {
+          "width": 960,
+          "height": 540
+        },
+        "canvas": {
+          "width": 1602,
+          "height": 1202
+        },
+        "scroll": {
+          "sw": 1622,
+          "sh": 3324,
+          "w": 960,
+          "h": 540
+        }
+      }
+    },
+    {
+      "id": "embedding.keys-in-frame",
+      "category": "embedding",
+      "title": "Keys reach the game and stay there",
+      "weight": 2,
+      "status": "pass",
+      "summary": "After a click on the game, arrow keys arrived in its frame and the surrounding page did not scroll.",
+      "evidence": {
+        "keysSeenInFrame": 2,
+        "outerScroll": 0
+      }
+    },
+    {
+      "id": "embedding.storage-blocked",
+      "category": "embedding",
+      "title": "Survives blocked storage",
+      "weight": 3,
+      "status": "fail",
+      "summary": "With localStorage blocked the game drew nothing: The operation is insecure..",
+      "advice": "Wrap every localStorage and sessionStorage access in try/catch and fall back to memory. Browsers that block third-party storage throw on the first access, and an uncaught throw at startup leaves a blank frame.",
+      "evidence": {
+        "firstFrameMs": null,
+        "errors": [
+          "The operation is insecure."
+        ]
+      }
+    },
+    {
+      "id": "embedding.relative-paths",
+      "category": "embedding",
+      "title": "Works from a subfolder",
+      "weight": 3,
+      "status": "fail",
+      "summary": "Served from /games/some-game/ the game broke: /game.js could not be loaded.",
+      "advice": "Use relative URLs (\"./game.js\", not \"/game.js\"). With Vite set base: \"./\". Portals and itch.io serve your files from a folder you do not choose.",
+      "evidence": {
+        "rootAbsolute": [
+          "<script> /game.js"
+        ],
+        "subfolder": {
+          "ok": false,
+          "failed": [
+            "/game.js"
+          ]
+        }
+      }
+    },
+    {
+      "id": "portal.poki",
+      "category": "loading",
+      "title": "Poki size limits",
+      "weight": 0,
+      "status": "pass",
+      "summary": "Within the limits (first download 8 MB): first download 3 kB, total 3 kB, 2 files.",
+      "evidence": {
+        "name": "Poki",
+        "initialMB": 8,
+        "source": "https://sdk.poki.com/new-requirements",
+        "checked": "2026-12-08",
+        "initialBytes": 2671,
+        "totalBytes": 2671,
+        "totalRequests": 2
+      }
+    },
+    {
+      "id": "portal.crazygames",
+      "category": "loading",
+      "title": "CrazyGames size limits",
+      "weight": 0,
+      "status": "pass",
+      "summary": "Within the limits (first download 50 MB, total 250 MB, 1500 files): first download 3 kB, total 3 kB, 2 files.",
+      "evidence": {
+        "name": "CrazyGames",
+        "initialMB": 50,
+        "totalMB": 250,
+        "files": 1500,
+        "source": "https://docs.crazygames.com/requirements/technical/",
+        "checked": "2026-12-08",
+        "initialBytes": 2671,
+        "totalBytes": 2671,
+        "totalRequests": 2
+      }
+    },
+    {
+      "id": "portal.crazygames-mobile",
+      "category": "loading",
+      "title": "CrazyGames mobile homepage size limits",
+      "weight": 0,
+      "status": "pass",
+      "summary": "Within the limits (first download 20 MB): first download 3 kB, total 3 kB, 2 files.",
+      "evidence": {
+        "name": "CrazyGames mobile homepage",
+        "initialMB": 20,
+        "source": "https://docs.crazygames.com/requirements/technical/",
+        "checked": "2026-12-08",
+        "initialBytes": 2671,
+        "totalBytes": 2671,
+        "totalRequests": 2
+      }
+    },
+    {
+      "id": "portal.gamesnacks",
+      "category": "loading",
+      "title": "GameSnacks size limits",
+      "weight": 0,
+      "status": "pass",
+      "summary": "Within the limits (first download 15 MB): first download 3 kB, total 3 kB, 2 files.",
+      "evidence": {
+        "name": "GameSnacks",
+        "initialMB": 15,
+        "source": "https://developers.google.com/gamesnacks/developer",
+        "checked": "2026-12-08",
+        "initialBytes": 2671,
+        "totalBytes": 2671,
+        "totalRequests": 2
+      }
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "desktop-loaded",
+      "file": "desktop-loaded.png",
+      "caption": "After loading (desktop)"
+    },
+    {
+      "name": "desktop-gameplay",
+      "file": "desktop-gameplay.png",
+      "caption": "After starting (desktop)"
+    },
+    {
+      "name": "phone-loaded",
+      "file": "phone-loaded.png",
+      "caption": "After loading (phone)"
+    },
+    {
+      "name": "phone-gameplay",
+      "file": "phone-gameplay.png",
+      "caption": "After starting (phone)"
+    },
+    {
+      "name": "phone-portrait",
+      "file": "phone-portrait.png",
+      "caption": "Phone held upright"
+    },
+    {
+      "name": "embedded",
+      "file": "embedded.png",
+      "caption": "Inside an iframe on another site"
+    }
+  ]
+}
