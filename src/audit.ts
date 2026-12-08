@@ -13,6 +13,7 @@ import { checkMobile } from './probes/mobile.ts';
 import { measureFrameRate } from './probes/performance.ts';
 import { inspectRendering } from './probes/rendering.ts';
 import { enterGameplay, waitForFirstFrame } from './probes/start.ts';
+import { PORTALS, portalChecks, type Measured } from './portals.ts';
 import { score } from './score.ts';
 import { serveFolder, type Served } from './server.ts';
 import type { AuditOptions, AuditReport, Check, Screenshot } from './types.ts';
@@ -55,6 +56,8 @@ export async function audit(input: Partial<AuditOptions> & { target: string }, s
   const browser = shared ?? await launch(options.channel, options.headless);
   let environment = { browser: `${browser.browserType().name()} ${browser.version()}`, renderer: 'unknown', softwareRendering: false, platform: process.platform };
 
+  let measured: Measured | null = null;
+
   const context = (session: Session): ProbeContext => ({
     options, session, local, softwareRendering: environment.softwareRendering, checks, screenshots, facts: {},
     add(check) { if (!options.skip.includes(check.id)) checks.push(check); },
@@ -89,6 +92,7 @@ export async function audit(input: Partial<AuditOptions> & { target: string }, s
         log('desktop: measuring downloads');
         await measureLoading(ctx);
         await checkHygiene(ctx);
+        measured = { initialBytes: ctx.facts.initialBytes ?? 0, totalBytes: ctx.facts.totalBytes ?? 0, totalRequests: ctx.facts.totalRequests ?? 0 };
       } finally {
         await session.close();
       }
@@ -119,6 +123,9 @@ export async function audit(input: Partial<AuditOptions> & { target: string }, s
     await served?.close();
   }
 
+  if (measured) {
+    for (const check of portalChecks(measured, { ...PORTALS, ...options.budgets })) if (!options.skip.includes(check.id)) checks.push(check);
+  }
   const scored = score(checks);
   return {
     tool: { name: 'browser-game-audit', version: VERSION },
