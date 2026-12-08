@@ -4,7 +4,9 @@ import path from 'node:path';
 import type { Browser } from 'playwright';
 import { detectRenderer, launch, openSession, type Session } from './browser.ts';
 import type { ProbeContext } from './probes/context.ts';
+import { checkHygiene } from './probes/hygiene.ts';
 import { checkInput } from './probes/input.ts';
+import { checkLifecycle } from './probes/lifecycle.ts';
 import { measureLoading } from './probes/loading.ts';
 import { measureFrameRate } from './probes/performance.ts';
 import { inspectRendering } from './probes/rendering.ts';
@@ -80,8 +82,11 @@ export async function audit(input: Partial<AuditOptions> & { target: string }, s
         await checkInput(ctx);
         log(`desktop: sampling ${options.sampleSeconds} s of play`);
         await measureFrameRate(ctx);
+        log('desktop: hiding and showing the tab');
+        await checkLifecycle(ctx);
         log('desktop: measuring downloads');
         await measureLoading(ctx);
+        await checkHygiene(ctx);
       } finally {
         await session.close();
       }

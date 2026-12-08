@@ -10,8 +10,8 @@
   let started = false;
   document.addEventListener('keydown', (e) => {
     held[e.key] = true;
-    if (!started) {
-      started = true;
+    started = true;
+    if (!audio) {
       audio = new AudioContext();
       const osc = audio.createOscillator();
       const gain = audio.createGain();
