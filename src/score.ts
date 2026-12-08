@@ -7,23 +7,30 @@ import type { CategoryId, CategoryScore, Check } from './types.ts';
 // score is the weighted mean of its checks, and the total is the weighted mean
 // of the categories that have a score. One failed check with weight 3 or more
 // caps the total at 49: a game that never draws a frame is not a C.
+//
+// A category whose main measurement could not be scored has no score at all.
+// Frame rate measured on a software renderer is the usual case: the category
+// then reads "not measured" and does not count, instead of showing 100 on the
+// strength of a memory check.
 
 export const CATEGORIES: { id: CategoryId; title: string; weight: number }[] = [
-  { id: 'loading', title: 'Loading', weight: 25 },
+  { id: 'loading', title: 'Loading', weight: 20 },
   { id: 'rendering', title: 'Rendering', weight: 15 },
   { id: 'performance', title: 'Frame rate', weight: 15 },
   { id: 'input', title: 'Input', weight: 10 },
   { id: 'mobile', title: 'Phone', weight: 15 },
-  { id: 'embedding', title: 'Embedding', weight: 10 },
-  { id: 'lifecycle', title: 'Pause and resume', weight: 5 },
-  { id: 'hygiene', title: 'Errors and hygiene', weight: 5 },
+  { id: 'embedding', title: 'Embedding', weight: 12 },
+  { id: 'lifecycle', title: 'Pause and resume', weight: 6 },
+  { id: 'hygiene', title: 'Errors and hygiene', weight: 7 },
 ];
 
 const VALUE = { pass: 1, warn: 0.5, fail: 0 } as const;
 
 export function score(checks: Check[]): { score: number; grade: 'A' | 'B' | 'C' | 'D' | 'F'; categories: CategoryScore[] } {
   const categories: CategoryScore[] = CATEGORIES.map(({ id, title, weight }) => {
-    const scored = checks.filter((check) => check.category === id && check.status in VALUE);
+    const mine = checks.filter((check) => check.category === id);
+    const main = mine.find((check) => (check.weight ?? 1) >= 3 && (check.status === 'info' || check.status === 'skip'));
+    const scored = main ? [] : mine.filter((check) => check.status in VALUE);
     const total = scored.reduce((sum, check) => sum + (check.weight ?? 1), 0);
     const earned = scored.reduce((sum, check) => sum + (check.weight ?? 1) * VALUE[check.status as keyof typeof VALUE], 0);
     return {

@@ -42,8 +42,8 @@ export async function checkMobile(ctx: ProbeContext): Promise<void> {
   ctx.add({
     id: 'mobile.fits-screen', category: 'mobile', title: 'Fits a phone screen', weight: 2,
     status: outside ? 'fail' : overflowX || overflowY ? 'warn' : coverage < 0.5 ? 'warn' : 'pass',
-    summary: outside ? `The canvas (${Math.round(surface.box.width)} by ${Math.round(surface.box.height)}) does not fit the ${layout.innerWidth} by ${layout.innerHeight} screen: part of the game is off screen.`
-      : overflowX || overflowY ? `The page is larger than the screen (${layout.scrollWidth} by ${layout.scrollHeight} on a ${layout.innerWidth} by ${layout.innerHeight} screen), so it scrolls under the player's finger.`
+    summary: outside ? `The canvas is laid out ${Math.round(surface.box.width)} by ${Math.round(surface.box.height)} pixels in a page ${layout.innerWidth} pixels wide, on a ${session.viewport.width} by ${session.viewport.height} phone screen: part of the game is off screen.`
+      : overflowX || overflowY ? `The page is larger than the screen (${layout.scrollWidth} by ${layout.scrollHeight} against a ${layout.innerWidth} by ${layout.innerHeight} viewport), so it scrolls under the player's finger.`
       : coverage < 0.5 ? `The game covers only ${pct(coverage)} of the phone screen.`
       : `The game covers ${pct(coverage)} of the phone screen and the page does not scroll.`,
     advice: outside || overflowX || overflowY || coverage < 0.5 ? 'Size the canvas to the window (100vw by 100dvh, or the largest box that keeps the aspect ratio) and give html and body overflow: hidden and no margin.' : undefined,
@@ -111,8 +111,8 @@ export async function checkMobile(ctx: ProbeContext): Promise<void> {
   ctx.add({
     id: 'mobile.portrait', category: 'mobile', title: 'Usable with the phone held upright', weight: 0.5,
     status: portraitFits ? 'pass' : 'warn',
-    summary: portraitFits ? `Held upright (${portrait.w} by ${portrait.h}) the game still fits the screen width. Look at the screenshot to judge whether it is playable or shows a rotate hint.`
-      : `Held upright (${portrait.w} by ${portrait.h}) the game is ${Math.round(portraitSurface.box.width)} pixels wide and runs off the screen.`,
+    summary: portraitFits ? `Held upright (${session.viewport.height} by ${session.viewport.width}) the game still fits the screen width. Look at the screenshot to judge whether it is playable or shows a rotate hint.`
+      : `Held upright (${session.viewport.height} by ${session.viewport.width}) the game is laid out ${Math.round(portraitSurface.box.width)} pixels wide in a page ${portrait.w} wide and runs off the screen.`,
     advice: portraitFits ? undefined : 'Handle resize and orientation change: refit the canvas to the new window size. If the game only works sideways, show a clear rotate hint that fits the upright screen.',
     evidence: { portrait, box: portraitSurface.box },
   });

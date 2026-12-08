@@ -65,7 +65,11 @@ export async function checkEmbedding(browser: Browser, url: string, options: Aud
       });
 
       // Keys only reach a frame that has focus. Click the game, press a key, see whether the game's frame got it.
-      await page.mouse.click(surface.box.x + surface.box.width / 2, surface.box.y + surface.box.height / 2);
+      // Click the middle of the visible frame: the canvas itself may be larger than the frame.
+      const frameBox = await page.locator('#game').boundingBox();
+      const clickX = frameBox ? frameBox.x + frameBox.width / 2 : surface.box.x + surface.box.width / 2;
+      const clickY = frameBox ? frameBox.y + frameBox.height / 2 : surface.box.y + surface.box.height / 2;
+      await page.mouse.click(clickX, clickY);
       await page.keyboard.press('ArrowRight');
       await page.keyboard.press('ArrowDown');
       await sleep(page, 150);
@@ -96,7 +100,7 @@ export async function checkEmbedding(browser: Browser, url: string, options: Aud
     await sleep(blockedSession.page, 500);
     const errors = blockedSession.pageErrors;
     add({
-      id: 'embedding.storage-blocked', category: 'embedding', title: 'Survives blocked storage', weight: 2,
+      id: 'embedding.storage-blocked', category: 'embedding', title: 'Survives blocked storage', weight: first.ms === null ? 3 : 2,
       status: first.ms === null ? 'fail' : errors.length > 0 ? 'warn' : 'pass',
       summary: first.ms === null ? `With localStorage blocked the game drew nothing${errors[0] ? `: ${errors[0]}` : ''}.`
         : errors.length > 0 ? `With localStorage blocked the game still drew, but threw: ${errors[0]}`
@@ -130,7 +134,7 @@ export async function checkEmbedding(browser: Browser, url: string, options: Aud
       }
     }
     add({
-      id: 'embedding.relative-paths', category: 'embedding', title: 'Works from a subfolder', weight: 2,
+      id: 'embedding.relative-paths', category: 'embedding', title: 'Works from a subfolder', weight: subfolder && !subfolder.ok ? 3 : 2,
       status: subfolder && !subfolder.ok ? 'fail' : rooted.length > 0 ? 'warn' : subfolder ? 'pass' : 'pass',
       summary: subfolder && !subfolder.ok ? `Served from /games/some-game/ the game broke: ${subfolder.failed.slice(0, 3).join(', ') || 'no frame was drawn'} could not be loaded.`
         : rooted.length > 0 ? `${rooted.length} URL${rooted.length === 1 ? '' : 's'} in the page start at the site root: ${rooted.slice(0, 3).join(', ')}.`

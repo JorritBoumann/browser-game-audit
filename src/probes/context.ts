@@ -27,7 +27,7 @@ export type ProbeContext = {
 };
 
 export const MB = 1024 * 1024;
-export const mb = (bytes: number): string => `${(bytes / MB).toFixed(bytes < 10 * MB ? 2 : 1)} MB`;
+export const mb = (bytes: number): string => (bytes < 100 * 1024 ? `${Math.round(bytes / 1024)} kB` : `${(bytes / MB).toFixed(bytes < 10 * MB ? 2 : 1)} MB`);
 export const kb = (bytes: number): string => `${Math.round(bytes / 1024)} kB`;
 export const ms = (value: number): string => (value >= 1000 ? `${(value / 1000).toFixed(1)} s` : `${Math.round(value)} ms`);
 export const pct = (value: number): string => `${Math.round(value * 100)}%`;
