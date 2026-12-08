@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Broken Game</title><link rel="icon" href="data:,">
+<style>html,body{margin:0;height:100%;background:#123}canvas{display:block;width:100vw;height:100vh}</style></head>
+<body>
+<canvas id="game"></canvas>
+<script src="./missing-engine.js"></script>
+<script>
+// Draws a frame, then fails: a missing file, a console error and an uncaught exception.
+const canvas = document.getElementById('game');
+canvas.width = innerWidth; canvas.height = innerHeight;
+const g = canvas.getContext('2d');
+g.fillStyle = '#123'; g.fillRect(0, 0, canvas.width, canvas.height);
+g.fillStyle = '#fff'; g.fillRect(100, 100, 200, 200);
+g.fillStyle = '#f55'; g.fillRect(400, 150, 120, 320);
+console.error('Texture atlas failed to load');
+setTimeout(() => { undefinedFunctionCall(); }, 100);
+</script>
+</body>
+</html>

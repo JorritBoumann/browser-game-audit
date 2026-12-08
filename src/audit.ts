@@ -1,0 +1,94 @@
+import { existsSync, statSync } from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { Browser } from 'playwright';
+import { detectRenderer, launch, openSession, type Session } from './browser.ts';
+import type { ProbeContext } from './probes/context.ts';
+import { measureLoading } from './probes/loading.ts';
+import { inspectRendering } from './probes/rendering.ts';
+import { enterGameplay, waitForFirstFrame } from './probes/start.ts';
+import { score } from './score.ts';
+import { serveFolder, type Served } from './server.ts';
+import type { AuditOptions, AuditReport, Check, Screenshot } from './types.ts';
+
+export const VERSION = '0.1.0';
+
+export const DEFAULTS: Omit<AuditOptions, 'target'> = {
+  profiles: ['desktop', 'phone'],
+  keys: ['ArrowRight', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'KeyD', 'KeyW', 'KeyA', 'KeyS', 'Space'],
+  sampleSeconds: 5,
+  channel: 'chromium',
+  headless: true,
+  skip: [],
+};
+
+function isUrl(target: string): boolean {
+  return /^https?:\/\//i.test(target);
+}
+
+/** Runs every probe against a game and returns the report. */
+export async function audit(input: Partial<AuditOptions> & { target: string }, shared?: Browser): Promise<AuditReport> {
+  const options: AuditOptions = { ...DEFAULTS, ...input };
+  const log = options.log ?? (() => {});
+  const started = Date.now();
+  const checks: Check[] = [];
+  const screenshots: Screenshot[] = [];
+
+  let served: Served | null = null;
+  let url = options.target;
+  const local = !isUrl(options.target);
+  if (local) {
+    const folder = path.resolve(options.target);
+    if (!existsSync(folder) || !statSync(folder).isDirectory()) throw new Error(`Not a URL and not a folder: ${options.target}`);
+    if (!existsSync(path.join(folder, 'index.html'))) throw new Error(`No index.html in ${folder}`);
+    served = await serveFolder(folder);
+    url = served.url;
+  }
+  if (options.outDir) await mkdir(options.outDir, { recursive: true });
+
+  const browser = shared ?? await launch(options.channel, options.headless);
+  let environment = { browser: `${browser.browserType().name()} ${browser.version()}`, renderer: 'unknown', softwareRendering: false, platform: process.platform };
+
+  const context = (session: Session): ProbeContext => ({
+    options, session, local, softwareRendering: environment.softwareRendering, checks, screenshots, facts: {},
+    add(check) { if (!options.skip.includes(check.id)) checks.push(check); },
+    async keep(name, caption, png) {
+      if (!options.outDir) return;
+      const file = `${name}.png`;
+      await writeFile(path.join(options.outDir, file), png);
+      screenshots.push({ name, file, caption });
+    },
+  });
+
+  try {
+    if (options.profiles.includes('desktop')) {
+      log('desktop: loading');
+      // Ask about the graphics hardware on a blank page, so the question does not show up in the game's own records.
+      const blank = await browser.newPage();
+      const detected = await detectRenderer(blank).finally(() => blank.close());
+      environment = { ...environment, renderer: detected.renderer, softwareRendering: detected.software };
+      const session = await openSession(browser, url, 'desktop');
+      try {
+        const ctx = context(session);
+        await waitForFirstFrame(ctx);
+        log('desktop: starting the game');
+        await enterGameplay(ctx);
+        await inspectRendering(ctx);
+        log('desktop: measuring downloads');
+        await measureLoading(ctx);
+      } finally {
+        await session.close();
+      }
+    }
+  } finally {
+    if (!shared) await browser.close();
+    await served?.close();
+  }
+
+  const scored = score(checks);
+  return {
+    tool: { name: 'browser-game-audit', version: VERSION },
+    target: options.target, url, startedAt: new Date(started).toISOString(), durationMs: Date.now() - started,
+    environment, ...scored, checks, screenshots,
+  };
+}
