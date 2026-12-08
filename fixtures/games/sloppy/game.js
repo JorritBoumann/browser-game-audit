@@ -27,8 +27,8 @@
   let t = 0;
   setInterval(() => {
     t += 1;
-    // Burn the main thread: about 40 ms of pointless work per tick.
-    const until = performance.now() + 40;
+    // Burn the main thread: about 70 ms of pointless work per tick.
+    const until = performance.now() + 70;
     while (performance.now() < until) { /* spin */ }
     if (held.ArrowRight) player.x += 4;
     if (held.ArrowLeft) player.x -= 4;

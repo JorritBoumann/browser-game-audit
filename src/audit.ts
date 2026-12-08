@@ -4,7 +4,9 @@ import path from 'node:path';
 import type { Browser } from 'playwright';
 import { detectRenderer, launch, openSession, type Session } from './browser.ts';
 import type { ProbeContext } from './probes/context.ts';
+import { checkInput } from './probes/input.ts';
 import { measureLoading } from './probes/loading.ts';
+import { measureFrameRate } from './probes/performance.ts';
 import { inspectRendering } from './probes/rendering.ts';
 import { enterGameplay, waitForFirstFrame } from './probes/start.ts';
 import { score } from './score.ts';
@@ -74,6 +76,10 @@ export async function audit(input: Partial<AuditOptions> & { target: string }, s
         log('desktop: starting the game');
         await enterGameplay(ctx);
         await inspectRendering(ctx);
+        log('desktop: testing input');
+        await checkInput(ctx);
+        log(`desktop: sampling ${options.sampleSeconds} s of play`);
+        await measureFrameRate(ctx);
         log('desktop: measuring downloads');
         await measureLoading(ctx);
       } finally {

@@ -50,9 +50,9 @@ test('a heavy first download fails the size check, and late downloads are counte
     await writeFile(path.join(folder, 'textures.bin'), randomBytes(21 * 1024 * 1024));
     await writeFile(path.join(folder, 'level2.bin'), randomBytes(3 * 1024 * 1024));
     const html = await readFile(path.join(folder, 'index.html'), 'utf8');
-    // textures.bin is fetched at load; level2.bin only once the player has been in the game for a moment.
+    // textures.bin is fetched at load; level2.bin only after a dozen key presses, well into play.
     await writeFile(path.join(folder, 'index.html'), html.replace('</body>',
-      `<script>fetch('./textures.bin').then(r => r.arrayBuffer()); let late; addEventListener('keydown', () => { clearTimeout(late); late = setTimeout(() => fetch('./level2.bin').then(r => r.arrayBuffer()), 2500); });</script></body>`));
+      `<script>fetch('./textures.bin').then(r => r.arrayBuffer()); let presses = 0; addEventListener('keydown', () => { presses += 1; if (presses === 12) fetch('./level2.bin').then(r => r.arrayBuffer()); });</script></body>`));
     const report = await run(folder);
     const initial = report.checks.find((c) => c.id === 'loading.initial-size')!;
     assert.equal(initial.status, 'fail');
