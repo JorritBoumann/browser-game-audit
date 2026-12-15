@@ -22,7 +22,7 @@ inputs:
     required: false
     default: audit-report
   args:
-    description: Extra command-line options, for example "--start key:Enter --seconds 8".
+    description: Supported gameplay options (space-separated), for example "--start key:Enter --seconds 8".
     required: false
     default: ''
   artifact:
@@ -41,7 +41,7 @@ outputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
       with:
         node-version: 22
     - name: Install the audit tool
@@ -60,23 +60,82 @@ runs:
         PROFILES: ${{ inputs.profiles }}
         OUT: ${{ inputs.out }}
         EXTRA: ${{ inputs.args }}
+        ACTION_DIR: ${{ github.action_path }}
+        WORKSPACE: ${{ github.workspace }}
       run: |
-        set +e
-        MIN=()
-        if [ -n "$MIN_SCORE" ]; then MIN=(--min-score "$MIN_SCORE"); fi
-        # EXTRA is split into words on purpose: it holds several options.
-        node "${{ github.action_path }}/dist/cli.js" "$TARGET" --out "$OUT" --profiles "$PROFILES" "${MIN[@]}" $EXTRA
-        CODE=$?
-        if [ -f "$OUT/report.json" ]; then
-          echo "score=$(node -p "require('./$OUT/report.json').score")" >> "$GITHUB_OUTPUT"
-          echo "grade=$(node -p "require('./$OUT/report.json').grade")" >> "$GITHUB_OUTPUT"
-          cat "$OUT/report.md" >> "$GITHUB_STEP_SUMMARY"
-        fi
-        exit $CODE
+        node --input-type=commonjs <<'NODE'
+        const fs = require('node:fs');
+        const path = require('node:path');
+        const { spawnSync } = require('node:child_process');
+
+        function fail(message) {
+          console.error('game-audit action: ' + message);
+          process.exit(2);
+        }
+
+        const { TARGET, MIN_SCORE, PROFILES, OUT, EXTRA, ACTION_DIR, WORKSPACE, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY } = process.env;
+        if (!TARGET || TARGET.startsWith('-')) fail('Provide a URL or game folder.');
+        if (MIN_SCORE && (!/^\d+(?:\.\d+)?$/.test(MIN_SCORE) || Number(MIN_SCORE) > 100)) {
+          fail('min-score must be between 0 and 100.');
+        }
+        if (!PROFILES || !PROFILES.split(',').every((v) => ['desktop', 'phone'].includes(v.trim()))) {
+          fail('profiles must contain only desktop or phone.');
+        }
+
+        if (!OUT || path.isAbsolute(OUT) || !/^[\w ./-]+$/.test(OUT)) fail('out must be a relative workspace subfolder.');
+        const dir = path.resolve(WORKSPACE, OUT);
+        const relative = path.relative(WORKSPACE, dir);
+        if (!relative || relative === '..' || relative.startsWith('..' + path.sep)) {
+          fail('out must stay inside the workspace.');
+        }
+        let current = WORKSPACE;
+        for (const part of relative.split(path.sep)) {
+          current = path.join(current, part);
+          if (fs.lstatSync(current, { throwIfNoEntry: false })?.isSymbolicLink()) fail('out cannot use symlinks.');
+        }
+        for (const name of ['report.json', 'report.md', 'report.html', 'badge.svg', 'screenshots']) {
+          if (fs.lstatSync(path.join(dir, name), { throwIfNoEntry: false })?.isSymbolicLink()) {
+            fail('Report files cannot be symlinks.');
+          }
+        }
+
+        const valueFlags = new Set(['--start', '--keys', '--seconds', '--skip', '--channel']);
+        const booleanFlags = new Set(['--verbose', '--no-embed', '--trust-frame-rate', '--force-webgpu', '--quiet']);
+        const extra = (EXTRA ?? '').trim().split(/\s+/).filter(Boolean);
+        for (let i = 0; i < extra.length; i++) {
+          const flag = extra[i];
+          if (booleanFlags.has(flag)) continue;
+          if (!valueFlags.has(flag) || !extra[i + 1] || extra[i + 1].startsWith('-')) {
+            fail('args contains an unsupported option or missing value.');
+          }
+          i++;
+        }
+        const args = [path.join(ACTION_DIR, 'dist', 'cli.js'), TARGET, '--out', dir, '--profiles', PROFILES];
+        if (MIN_SCORE) args.push('--min-score', MIN_SCORE);
+        const result = spawnSync(process.execPath, args.concat(extra), { shell: false, stdio: 'inherit' });
+        if (result.error) fail('Could not start the audit.');
+        const reportFile = path.join(dir, 'report.json');
+        if (fs.existsSync(reportFile)) {
+          const report = JSON.parse(fs.readFileSync(reportFile, 'utf8'));
+          if (!Number.isFinite(report.score) || report.score < 0 || report.score > 100 || !/^[A-F]$/.test(report.grade)) {
+            fail('Invalid score or grade in the audit report.');
+          }
+          fs.appendFileSync(GITHUB_OUTPUT, 'safe_out=' + relative + '\n');
+          fs.appendFileSync(GITHUB_OUTPUT, 'score=' + report.score + '\ngrade=' + report.grade + '\n');
+          const summary = path.join(dir, 'report.md');
+          if (fs.existsSync(summary)) fs.appendFileSync(GITHUB_STEP_SUMMARY, fs.readFileSync(summary));
+        }
+        process.exit(result.status ?? 2);
+        NODE
     - name: Upload the report
-      if: ${{ always() && inputs.artifact != '' }}
-      uses: actions/upload-artifact@v4
+      if: ${{ always() && inputs.artifact != '' && steps.audit.outputs.safe_out != '' }}
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
       with:
         name: ${{ inputs.artifact }}
-        path: ${{ inputs.out }}
+        path: |
+          ${{ steps.audit.outputs.safe_out }}/report.json
+          ${{ steps.audit.outputs.safe_out }}/report.html
+          ${{ steps.audit.outputs.safe_out }}/report.md
+          ${{ steps.audit.outputs.safe_out }}/badge.svg
+          ${{ steps.audit.outputs.safe_out }}/screenshots/
         if-no-files-found: ignore
