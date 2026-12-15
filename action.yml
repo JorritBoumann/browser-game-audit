@@ -82,7 +82,7 @@ runs:
           fail('profiles must contain only desktop or phone.');
         }
 
-        if (!OUT || path.isAbsolute(OUT) || /[\r\n\x00]/.test(OUT)) fail('out must be a relative workspace subfolder.');
+        if (!OUT || path.isAbsolute(OUT) || !/^[\w ./-]+$/.test(OUT)) fail('out must be a relative workspace subfolder.');
         const dir = path.resolve(WORKSPACE, OUT);
         const relative = path.relative(WORKSPACE, dir);
         if (!relative || relative === '..' || relative.startsWith('..' + path.sep)) {
@@ -110,7 +110,6 @@ runs:
           }
           i++;
         }
-        fs.appendFileSync(GITHUB_OUTPUT, 'safe_out=' + relative + '\n');
         const args = [path.join(ACTION_DIR, 'dist', 'cli.js'), TARGET, '--out', dir, '--profiles', PROFILES];
         if (MIN_SCORE) args.push('--min-score', MIN_SCORE);
         const result = spawnSync(process.execPath, args.concat(extra), { shell: false, stdio: 'inherit' });
@@ -121,6 +120,7 @@ runs:
           if (!Number.isFinite(report.score) || report.score < 0 || report.score > 100 || !/^[A-F]$/.test(report.grade)) {
             fail('Invalid score or grade in the audit report.');
           }
+          fs.appendFileSync(GITHUB_OUTPUT, 'safe_out=' + relative + '\n');
           fs.appendFileSync(GITHUB_OUTPUT, 'score=' + report.score + '\ngrade=' + report.grade + '\n');
           const summary = path.join(dir, 'report.md');
           if (fs.existsSync(summary)) fs.appendFileSync(GITHUB_STEP_SUMMARY, fs.readFileSync(summary));
@@ -132,5 +132,10 @@ runs:
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
       with:
         name: ${{ inputs.artifact }}
-        path: ${{ steps.audit.outputs.safe_out }}
+        path: |
+          ${{ steps.audit.outputs.safe_out }}/report.json
+          ${{ steps.audit.outputs.safe_out }}/report.html
+          ${{ steps.audit.outputs.safe_out }}/report.md
+          ${{ steps.audit.outputs.safe_out }}/badge.svg
+          ${{ steps.audit.outputs.safe_out }}/screenshots/
         if-no-files-found: ignore
